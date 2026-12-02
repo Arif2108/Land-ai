@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Land AI — জমির AI অ্যাপ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hind Siliguri',system-ui,-apple-system,'Noto Sans Bengali',sans-serif;background:#f3f6f0;color:#1c2b1a;line-height:1.6}
+header{background:#14532d;color:#fff;padding:22px 16px;text-align:center}
+header h1{font-size:26px}
+header p{opacity:.9;font-size:15px}
+nav{display:flex;gap:8px;justify-content:center;padding:12px;background:#fff;position:sticky;top:0;z-index:10;box-shadow:0 1px 4px rgba(0,0,0,.08);flex-wrap:wrap}
+nav button{border:2px solid #14532d;background:#fff;color:#14532d;padding:8px 16px;border-radius:999px;font-size:15px;cursor:pointer;font-family:inherit}
+nav button.active{background:#14532d;color:#fff}
+main{max-width:760px;margin:0 auto;padding:18px 14px 40px}
+section.tab{display:none}
+section.tab.active{display:block}
+.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 1px 5px rgba(0,0,0,.06)}
+.card h2{font-size:19px;margin-bottom:8px;color:#14532d}
+.card h3{font-size:16px;margin:12px 0 6px}
+label{display:block;font-size:14px;margin:10px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5c8;border-radius:8px;font-size:15px;font-family:inherit}
+button.go{background:#14532d;color:#fff;border:none;padding:11px 20px;border-radius:10px;font-size:16px;cursor:pointer;font-family:inherit;margin-top:12px}
+button.go:hover{background:#166534}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button{border:1px solid #14532d;background:#eef7ee;color:#14532d;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.result{background:#eef7ee;border:1px solid #bbdcbb;border-radius:10px;padding:14px;margin-top:12px;white-space:pre-wrap}
+.warn{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px;margin-top:10px;font-size:14px}
+.note{font-size:13px;color:#5b6b58;margin-top:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+a{color:#14532d}
+footer{text-align:center;color:#5b6b58;font-size:13px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>🌾 Land AI</h1>
+<p>জমির সব প্রশ্নের উত্তর — বাংলায়</p>
+</header>
+<nav>
+<button class="active" onclick="showTab('ai',this)">🤖 AI সহায়ক</button>
+<button onclick="showTab('tools',this)">📏 মাপের টুলস</button>
+<button onclick="showTab('porcha',this)">📜 খতিয়ান ও পরচা</button>
+</nav>
+<main>
+
+<!-- AI সহায়ক -->
+<section id="ai" class="tab active">
+<div class="card">
+<h2>জমি নিয়ে জিজ্ঞেস করুন</h2>
+<p>খতিয়ান, নামজারি, খাজনা, ভিপি, হিস্যা, দাগ, মৌজা ম্যাপ — যা জানতে চান লিখুন।</p>
+<input id="q" type="text" placeholder="যেমন: নামজারি করতে কী কী কাগজ লাগে?" onkeydown="if(event.key==='Enter')answer()">
+<button class="go" onclick="answer()">উত্তর দেখুন</button>
+<div class="chips">
+<button onclick="ask('খতিয়ান কাকে বলে?')">খতিয়ান কী?</button>
+<button onclick="ask('নামজারি করতে কী কী কাগজ লাগে?')">নামজারি</button>
+<button onclick="ask('খাজনা কীভাবে দেবো?')">খাজনা</button>
+<button onclick="ask('ভিপি সম্পত্তি কী?')">ভিপি সম্পত্তি</button>
+<button onclick="ask('ওয়ারিশ হিস্যা কীভাবে বের করবো?')">ওয়ারিশ হিস্যা</button>
+<button onclick="ask('খতিয়ান অনলাইনে কীভাবে ডাউনলোড করবো?')">অনলাইন খতিয়ান</button>
+</div>
+<div id="ans" class="result" style="display:none"></div>
+<p class="note">এই সহায়ক অ্যাপের ভেতরের জমির গাইড থেকে উত্তর দেয়। জটিল মামলা বা আইনি বিষয়ে উকিলের পরামর্শ নিন।</p>
+</div>
+</section>
+
+<!-- মাপের টুলস -->
+<section id="tools" class="tab">
+<div class="card">
+<h2>📐 জমির মাপ</h2>
+<h3>আয়তাকার জমি</h3>
+<div class="grid2">
+<div><label>দৈর্ঘ্য (ফুট)</label><input id="rl" type="number" placeholder="যেমন ৫০"></div>
+<div><label>প্রস্থ (ফুট)</label><input id="rw" type="number" placeholder="যেমন ৩০"></div>
+</div>
+<button class="go" onclick="rectArea()">হিসাব করুন</button>
+<div id="rectOut" class="result" style="display:none"></div>
+<h3>অনিয়মিত জমি (৪ বাহু + ১ কর্ণ)</h3>
+<div class="grid2">
+<div><label>বাহু ১ (ফুট)</label><input id="s1" type="number"></div>
+<div><label>বাহু ২ (ফুট)</label><input id="s2" type="number"></div>
+<div><label>বাহু ৩ (ফুট)</label><input id="s3" type="number"></div>
+<div><label>বাহু ৪ (ফুট)</label><input id="s4" type="number"></div>
+<div><label>কর্ণ (ফুট)</label><input id="dg" type="number"></div>
+</div>
+<button class="go" onclick="irregArea()">হিসাব করুন</button>
+<div id="irregOut" class="result" style="display:none"></div>
+</div>
+
+<div class="card">
+<h2>🔄 একক পরিবর্তন</h2>
+<div class="grid2">
+<div><label>পরিমাণ</label><input id="cv" type="number" value="1"></div>
+<div><label>একক</label>
+<select id="cu">
+<option value="sqft">বর্গফুট</option>
+<option value="decimal">শতাংশ</option>
+<option value="katha">কাঠা</option>
+<option value="bigha">বিঘা</option>
+<option value="acre">একর</option>
+<option value="hectare">হেক্টর</option>
+<option value="sqm">বর্গমিটার</option>
+</select></div>
+</div>
+<button class="go" onclick="convert()">পরিবর্তন করুন</button>
+<div id="convOut" class="result" style="display:none"></div>
+</div>
+
+<div class="card">
+<h2>⚖️ ওয়ারিশ / ফারায়েজ হিস্যা</h2>
+<p class="note">সাধারণ ক্ষেত্রের হিসাব। জটিল ক্ষেত্রে আলেম বা উকিলের পরামর্শ নিন।</p>
+<div class="grid2">
+<div><label>স্ত্রী আছেন?</label><select id="wife"><option value="1">হ্যাঁ</option><option value="0">না</option></select></div>
+<div><label>মা আছেন?</label><select id="mother"><option value="1">হ্যাঁ</option><option value="0">না</option></select></div>
+<div><label>বাবা আছেন?</label><select id="father"><option value="1">হ্যাঁ</option><option value="0">না</option></select></div>
+<div><label>ছেলে কয়জন?</label><input id="sons" type="number" value="0" min="0"></div>
+<div><label>মেয়ে কয়জন?</label><input id="daus" type="number" value="0" min="0"></div>
+<div><label>মোট সম্পত্তি (শতাংশ)</label><input id="total" type="number" value="100"></div>
+</div>
+<button class="go" onclick="hissa()">হিস্যা বের করুন</button>
+<div id="hissaOut" class="result" style="display:none"></div>
+</div>
+</section>
+
+<!-- খতিয়ান ও পরচা -->
+<section id="porcha" class="tab">
+<div class="card">
+<h2>📜 খতিয়ান ও পরচা</h2>
+<h3>অনলাইনে খতিয়ান খুঁজুন</h3>
+<p>• <a href="https://eporcha.gov.bd" target="_blank" rel="noopener">eporcha.gov.bd</a> — সরকারি ই-পর্চা (সার্ভে খতিয়ান, নামজারি খতিয়ান)</p>
+<p>• <a href="https://dlrms.land.gov.bd" target="_blank" rel="noopener">dlrms.land.gov.bd</a> — ভূমি রেকর্ড ও ম্যাপ সিস্টেম</p>
+<p>• <a href="https://eporcha.tech" target="_blank" rel="noopener">eporcha.tech</a> — ফ্রি খতিয়ান ও মৌজা ম্যাপ ডাউনলোড</p>
+<div class="warn">⚠️ সতর্কতা: eporcha.tech সরকারি সাইট নয়। সেখানে কখনো NID নম্বর, পিন, OTP বা পাসওয়ার্ড দেবেন না।</div>
+<h3>পরচা / মৌজা ম্যাপ চাই</h3>
+<p>ফরমটি পূরণ করুন — প্রথম ৫০টি অনুরোধ ফ্রি, এরপর অনলাইন QR কপি ৳১৭০। পেমেন্টের পর আমাদের জানান, আমরাই ফাইল পাঠিয়ে দেবো।</p>
+<label>আপনার নাম</label><input id="rname" type="text">
+<label>মোবাইল নম্বর</label><input id="rphone" type="text">
+<div class="grid2">
+<div><label>জেলা</label><input id="rdist" type="text"></div>
+<div><label>মৌজা</label><input id="rmouza" type="text"></div>
+</div>
+<label>কী চান?</label>
+<select id="rtype"><option>সার্ভে খতিয়ান (QR কপি)</option><option>নামজারি খতিয়ান</option><option>মৌজা ম্যাপ</option><option>দাগের বই</option></select>
+<label>পেমেন্ট ট্রানজেকশন আইডি (যদি পেমেন্ট করে থাকেন)</label><input id="rtx" type="text" placeholder="bKash/Nagad TrxID">
+<button class="go" onclick="requestDoc()">অনুরোধ পাঠান</button>
+<div id="reqOut" class="result" style="display:none"></div>
+</div>
+</section>
+
+</main>
+<footer>Land AI — জমির সব তথ্য এক জায়গায় • সাধারণ তথ্যের জন্য, আইনি পরামর্শ নয়</footer>
+
+<script>
+function showTab(id,btn){
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+const KB=[
+{k:['খতিয়ান','khatian','পরচা','porcha'],a:'খতিয়ান হলো জমির মালিকানা ও দাগের সরকারি রেকর্ড। ধরন: CS (ক্যাডাস্ট্রাল সার্ভে), SA (স্টেট অ্যাকুইজিশন), RS (রিভিশনাল সার্ভে), BS/BRS (বাংলাদেশ সার্ভে)। খতিয়ানে থাকে: খতিয়ান নম্বর, মৌজা, জে.এল. নম্বর, দাগ নম্বর, মালিকের নাম, জমির পরিমাণ ও শ্রেণি।'},
+{k:['নামজারি','namjari','খারিজ','mutation','মিউটেশন'],a:'নামজারি (খারিজ) হলো জমি কেনার পর নতুন মালিকের নামে খতিয়ান হালনাগাদ করা। লাগে: দলিলের সার্টিফাইড কপি, আগের খতিয়ান, খাজনার রশিদ, NID, ছবি। আবেদন: ভূমি অফিসে বা অনলাইনে (land.gov.bd)। নামজারি না হলে খাজনা দেওয়া ও বিক্রি ঝামেলা হয়।'},
+{k:['খাজনা','khajna','হোল্ডিং','ldtax','ট্যাক্স'],a:'খাজনা হলো জমির বার্ষিক ভূমি উন্নয়ন কর। অনলাইনে দেওয়া যায়: ldtax.land.gov.bd — হোল্ডিং নম্বর দিয়ে। খাজনা বকেয়া থাকলে নামজারি ও দলিল রেজিস্ট্রি আটকে যায়। রশিদ সংরক্ষণ করুন।'},
+{k:['ভিপি','vp','অর্পিত','vested','শত্রু'],a:'ভিপি (অর্পিত সম্পত্তি) হলো ১৯৬৫ সালের পর যাদের সম্পত্তি "শত্রু সম্পত্তি" হিসেবে তালিকাভুক্ত হয়েছিল। হাইকোর্টের রায়: শুধু ভিপি তালিকায় নাম বা গেজেট প্রকাশেই সম্পত্তি অর্পিত হয় না — সরকারকে বৈধ ন্যস্তকরণ প্রমাণ করতে হয়। ভিপি মামলা থাকলে অর্পিত সম্পত্তি প্রত্যর্পণ আইন, ২০০১ অনুযায়ী ট্রাইব্যুনালে আবেদন করা যায়।'},
+{k:['হিস্যা','হিসা','ওয়ারিশ','warish','ফারায়েজ','ফরায়েজ','ভাগ'],a:'মুসলিম ফারায়েজে: স্ত্রী সন্তান থাকলে ১/৮, না থাকলে ১/৪; মা সন্তান থাকলে ১/৬; বাবা সন্তান থাকলে ১/৬; বাকি সম্পত্তি ছেলে-মেয়ে ২:১ অনুপাতে পায়। সঠিক হিস্যা জানতে এই অ্যাপের "ওয়ারিশ হিস্যা" ক্যালকুলেটর ব্যবহার করুন।'},
+{k:['অনলাইন','ডাউনলোড','download','ই-পর্চা','eporcha'],a:'অনলাইনে খতিয়ান পেতে: eporcha.gov.bd → খতিয়ান অনুসন্ধান → বিভাগ, জেলা, উপজেলা, মৌজা ও খতিয়ান নম্বর দিন। সার্টিফাইড কপির জন্য আবেদন করে ডাকযোগে বা কাউন্টার থেকে নিতে হয়। ফ্রি মৌজা ম্যাপের জন্য eporcha.tech ব্যবহার করা যায় — তবে সেখানে NID/PIN/OTP দেবেন না।'},
+{k:['দাগ','dag','প্লট'],a:'দাগ নম্বর হলো মৌজা ম্যাপে প্রতিটি জমির প্লটের নম্বর। একই জমির CS, SA, RS, BS খতিয়ানে দাগ নম্বর আলাদা হতে পারে। দলিলের দাগের সঙ্গে খতিয়ানের দাগ মিলিয়ে দেখুন।'},
+{k:['মৌজা','mouza','ম্যাপ','নকশা','map'],a:'মৌজা হলো ভূমি জরিপের সবচেয়ে ছোট একক। মৌজা ম্যাপে (নকশায়) সব দাগের অবস্থান ও সীমানা থাকে। মৌজা ম্যাপ পাওয়া যায়: জেলা রেকর্ড রুম, eporcha.gov.bd, dlrms.land.gov.bd, অথবা eporcha.tech (ফ্রি, অনানুষ্ঠানিক)।'},
+{k:['দলিল','deed','রেজিস্ট্রি','কেনা','বিক্রি'],a:'জমি কেনার আগে যাচাই করুন: (১) দলিলের ধারাবাহিকতা (চেইন), (২) খতিয়ানে বিক্রেতার নাম, (৩) দাগ ও পরিমাণ মিল, (৪) খাজনা হালনাগাদ, (৫) জমি বন্ধক/মামলা আছে কি না, (৬) সিএস থেকে বর্তমান পর্যন্ত রেকর্ড। সন্দেহ হলে উকিল দিয়ে যাচাই করান।'},
+{k:['সার্টিফাইড','certified','অনলাইন কপি','qr'],a:'অনলাইন কপি (QR সহ) তথ্যের জন্য যথেষ্ট, কিন্তু আদালত বা অফিসিয়াল কাজে সার্টিফাইড কপি লাগে। সার্টিফাইড কপি: জেলা রেকর্ড রুম বা eporcha.gov.bd থেকে আবেদন করে নিতে হয়।'},
+{k:['মিস কেস','miss case','আপত্তি','ভুল'],a:'খতিয়ানে নাম, দাগ বা পরিমাণ ভুল থাকলে সংশোধনের জন্য মিস কেস করতে হয় (সহকারী কমিশনার ভূমি বরাবর)। সঙ্গে লাগে: দলিল, আগের সঠিক খতিয়ান, খাজনার রশিদ।'},
+{k:['জমির দাম','দাম','মূল্য'],a:'জমির সরকারি মূল্য (মৌজা রেট) জানা যায় সাব-রেজিস্ট্রি অফিস বা land.gov.bd থেকে। বাজারদর এলাকা, রাস্তা ও ব্যবহারভেদে আলাদা হয়।'},
+{k:['খাস','khas','১ নং'],a:'১ নং খাস খতিয়ান মানে জমিটি সরকারের খাস সম্পত্তি হিসেবে রেকর্ডভুক্ত। খাস জমি বন্দোবস্ত (লিজ) নিতে উপজেলা ভূমি অফিসে আবেদন করতে হয়।'}];
+function ask(t){document.getElementById('q').value=t;answer();}
+function answer(){
+  const q=document.getElementById('q').value.trim();
+  const box=document.getElementById('ans');
+  if(!q){box.style.display='none';return;}
+  const ql=q.toLowerCase();
+  let best=null;
+  for(const e of KB){if(e.k.some(k=>ql.includes(k.toLowerCase()))){best=e;break;}}
+  box.style.display='block';
+  box.textContent=best?best.a:'এই বিষয়ে গাইডে এখনো উত্তর নেই। খতিয়ান, নামজারি, খাজনা, ভিপি, হিস্যা, দাগ বা মৌজা ম্যাপ নিয়ে জিজ্ঞেস করুন।';
+}
+const SQFT={sqft:1,decimal:435.6,katha:720,bigha:14400,acre:43560,hectare:107639,sqm:10.7639};
+const NAMES={sqft:'বর্গফুট',decimal:'শতাংশ',katha:'কাঠা',bigha:'বিঘা',acre:'একর',hectare:'হেক্টর',sqm:'বর্গমিটার'};
+function fmt(n){return (Math.round(n*100)/100).toLocaleString('en-IN');}
+function toAll(sq){return Object.keys(SQFT).map(u=>fmt(sq/SQFT[u])+' '+NAMES[u]).join('\n');}
+function rectArea(){
+  const l=+document.getElementById('rl').value,w=+document.getElementById('rw').value;
+  const o=document.getElementById('rectOut');
+  if(!l||!w){o.style.display='none';return;}
+  const sq=l*w;
+  o.style.display='block';
+  o.textContent='মোট: '+fmt(sq)+' বর্গফুট\n'+toAll(sq);
+}
+function heron(a,b,c){const s=(a+b+c)/2;const v=s*(s-a)*(s-b)*(s-c);return v>0?Math.sqrt(v):0;}
+function irregArea(){
+  const s1=+document.getElementById('s1').value,s2=+document.getElementById('s2').value,
+        s3=+document.getElementById('s3').value,s4=+document.getElementById('s4').value,
+        d=+document.getElementById('dg').value;
+  const o=document.getElementById('irregOut');
+  if(!s1||!s2||!s3||!s4||!d){o.style.display='none';return;}
+  const sq=heron(s1,s2,d)+heron(s3,s4,d);
+  o.style.display='block';
+  o.textContent='মোট: '+fmt(sq)+' বর্গফুট\n'+toAll(sq);
+}
+function convert(){
+  const v=+document.getElementById('cv').value,u=document.getElementById('cu').value;
+  const o=document.getElementById('convOut');
+  if(!v){o.style.display='none';return;}
+  o.style.display='block';
+  o.textContent=fmt(v)+' '+NAMES[u]+' =\n'+toAll(v*SQFT[u]);
+}
+function hissa(){
+  const wife=+document.getElementById('wife').value,mother=+document.getElementById('mother').value,
+        father=+document.getElementById('father').value,sons=+document.getElementById('sons').value||0,
+        daus=+document.getElementById('daus').value||0,total=+document.getElementById('total').value||0;
+  const o=document.getElementById('hissaOut');
+  const hasChild=sons+daus>0;
+  let lines=[],used=0;
+  if(wife){const s=hasChild?1/8:1/4;used+=s;lines.push('স্ত্রী: '+(hasChild?'১/৮':'১/৪')+' = '+fmt(total*s)+' শতাংশ');}
+  if(mother){const s=hasChild?1/6:1/3;used+=s;lines.push('মা: '+(hasChild?'১/৬':'১/৩')+' = '+fmt(total*s)+' শতাংশ');}
+  if(father&&hasChild){used+=1/6;lines.push('বাবা: ১/৬ = '+fmt(total/6)+' শতাংশ');}
+  const rem=1-used;
+  if(hasChild&&rem>0){
+    const parts=sons*2+daus;
+    if(parts>0){
+      const per=rem/parts;
+      if(sons)lines.push('প্রতি ছেলে: '+fmt(total*per*2)+' শতাংশ ('+sons+' জন)');
+      if(daus)lines.push('প্রতি মেয়ে: '+fmt(total*per)+' শতাংশ ('+daus+' জন)');
+    }
+  } else if(father&&!hasChild&&rem>0){
+    lines.push('বাবা (অবশিষ্টাংশ): '+fmt(total*rem)+' শতাংশ');
+  }
+  o.style.display='block';
+  o.textContent=lines.length?lines.join('\n'):'কোনো ওয়ারিশ নির্বাচন করা হয়নি।';
+}
+function requestDoc(){
+  const name=document.getElementById('rname').value.trim(),phone=document.getElementById('rphone').value.trim(),
+        dist=document.getElementById('rdist').value.trim(),mouza=document.getElementById('rmouza').value.trim(),
+        type=document.getElementById('rtype').value,tx=document.getElementById('rtx').value.trim();
+  const o=document.getElementById('reqOut');
+  if(!name||!phone||!dist||!mouza){o.style.display='block';o.textContent='অনুগ্রহ করে নাম, মোবাইল, জেলা ও মৌজা পূরণ করুন।';return;}
+  o.style.display='block';
+  o.textContent='✅ অনুরোধ গ্রহণ করা হয়েছে!\nনাম: '+name+'\nমোবাইল: '+phone+'\nজেলা: '+dist+' | মৌজা: '+mouza+'\nচাওয়া হয়েছে: '+type+(tx?'\nট্রানজেকশন আইডি: '+tx:'\nপেমেন্ট: প্রথম ৫০টি ফ্রি, এরপর QR কপি ৳১৭০')+'\n\nপেমেন্ট নিশ্চিত হলে আমরাই ফাইল পাঠিয়ে দেবো।';
+}
+</script>
+</body>
+</html>
