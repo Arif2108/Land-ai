@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freefall Phone — Voice Command Helper</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+    background: #0f172a; color: #f1f5f9; padding: 14px; line-height: 1.5;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 28px; text-align: center; margin: 8px 0 2px; }
+  .sub { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 12px; }
+  .banner {
+    background: #422006; border: 1px solid #b45309; color: #fde68a;
+    border-radius: 12px; padding: 12px; font-size: 14px; margin-bottom: 14px;
+  }
+  .card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+    padding: 14px; margin-bottom: 14px;
+  }
+  .card h2 { font-size: 17px; margin-bottom: 10px; color: #7dd3fc; }
+  .modes { display: flex; }
+  .modes button {
+    flex: 1; padding: 12px 4px; font-size: 14px; border: 1px solid #334155;
+    background: #0f172a; color: #cbd5e1; cursor: pointer; min-height: 52px;
+  }
+  .modes button:first-child { border-radius: 10px 0 0 10px; }
+  .modes button:last-child { border-radius: 0 10px 10px 0; }
+  .modes button.active { background: #0369a1; color: #ffffff; font-weight: bold; }
+  .mode-desc { font-size: 13px; color: #94a3b8; margin-top: 8px; }
+  .mic-row { text-align: center; padding: 6px 0; }
+  #micBtn {
+    width: 110px; height: 110px; border-radius: 55px; border: none;
+    background: #0284c7; color: #ffffff; font-size: 44px; cursor: pointer;
+  }
+  #micBtn.listening { background: #dc2626; }
+  #micStatus { font-size: 14px; color: #cbd5e1; margin-top: 10px; min-height: 22px; }
+  .lang-row { display: flex; justify-content: center; margin-top: 8px; }
+  .lang-row button {
+    padding: 10px 18px; font-size: 15px; border: 1px solid #334155;
+    background: #0f172a; color: #cbd5e1; cursor: pointer; min-height: 48px;
+  }
+  .lang-row button:first-child { border-radius: 10px 0 0 10px; }
+  .lang-row button:last-child { border-radius: 0 10px 10px 0; }
+  .lang-row button.active { background: #0369a1; color: #fff; font-weight: bold; }
+  textarea, input[type="text"] {
+    width: 100%; padding: 12px; font-size: 16px; border-radius: 10px;
+    border: 1px solid #334155; background: #0f172a; color: #f1f5f9;
+    font-family: inherit;
+  }
+  .big-btn {
+    width: 100%; padding: 15px; font-size: 17px; font-weight: bold;
+    border: none; border-radius: 12px; background: #16a34a; color: #fff;
+    cursor: pointer; margin-top: 10px; min-height: 56px;
+  }
+  .chips { margin-top: 10px; }
+  .chips button {
+    padding: 9px 12px; margin: 0 6px 8px 0; font-size: 13px; border-radius: 999px;
+    border: 1px solid #334155; background: #0f172a; color: #cbd5e1; cursor: pointer;
+    min-height: 42px;
+  }
+  .step {
+    border: 1px solid #334155; border-radius: 10px; padding: 11px;
+    margin-bottom: 10px; background: #0f172a;
+  }
+  .step .num {
+    display: inline-block; background: #0369a1; color: #fff; border-radius: 50%;
+    width: 26px; height: 26px; text-align: center; line-height: 26px;
+    font-size: 14px; font-weight: bold; margin-right: 8px;
+  }
+  .step .txt { font-size: 15px; }
+  .badge {
+    display: inline-block; font-size: 12px; padding: 3px 9px; border-radius: 999px;
+    margin-top: 7px; font-weight: bold;
+  }
+  .badge.safe { background: #14532d; color: #86efac; }
+  .badge.gate { background: #7f1d1d; color: #fca5a5; }
+  .badge.info { background: #1e3a5f; color: #93c5fd; }
+  .step .actions { margin-top: 10px; }
+  .step .actions button, .step .actions a {
+    display: inline-block; padding: 11px 16px; margin: 0 8px 8px 0; font-size: 15px;
+    border-radius: 10px; border: none; cursor: pointer; text-decoration: none;
+    min-height: 48px; line-height: 26px;
+  }
+  .btn-approve { background: #d97706; color: #fff; font-weight: bold; }
+  .btn-copy { background: #334155; color: #f1f5f9; }
+  .btn-open { background: #0284c7; color: #fff; font-weight: bold; }
+  .btn-share { background: #6d28d9; color: #fff; }
+  .copybox {
+    background: #020617; border: 1px dashed #475569; border-radius: 10px;
+    padding: 11px; font-size: 15px; margin-top: 9px; white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .hidden { display: none; }
+  ul.plain { list-style: none; }
+  ul.plain li {
+    border-bottom: 1px solid #334155; padding: 10px 2px; font-size: 14px;
+    word-wrap: break-word;
+  }
+  ul.plain li .when { color: #64748b; font-size: 12px; display: block; }
+  .del-btn {
+    float: right; background: #7f1d1d; color: #fff; border: none;
+    border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+    min-height: 38px;
+  }
+  .empty { color: #64748b; font-size: 14px; }
+  .toast {
+    position: fixed; left: 14px; right: 14px; bottom: 16px; background: #14532d;
+    color: #dcfce7; padding: 14px; border-radius: 12px; font-size: 15px;
+    text-align: center; display: none; z-index: 10;
+  }
+  .foot { text-align: center; color: #64748b; font-size: 12px; margin: 16px 0 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎙️ Freefall Phone</h1>
+  <div class="sub">Voice command + plan + copy-ready helper</div>
+
+  <div class="banner">
+    ⚠️ <b>সত্যি কথা:</b> Browser থেকে অন্য app বা phone-এর screen control করা যায় না।
+    আসল Freefall Mac-এর জন্য। এটা তার phone version — তুমি voice/text-এ command দেবে,
+    এটা step-by-step plan বানাবে, আর safe কাজ (link খোলা, copy, share, note) করে দেবে।
+    Send/post/pay জাতীয় কাজে তোমার অনুমতি ছাড়া কিছু হবে না।
+  </div>
+
+  <div class="card">
+    <h2>Mode বেছে নাও</h2>
+    <div class="modes">
+      <button id="modeDry" class="active" onclick="setMode('dry')">Dry-run</button>
+      <button id="modeGuide" onclick="setMode('guide')">Guide</button>
+      <button id="modeAct" onclick="setMode('act')">Act-safe</button>
+    </div>
+    <div class="mode-desc" id="modeDesc">Dry-run: শুধু plan দেখাবে, কোনো button কাজ করবে না।</div>
+  </div>
+
+  <div class="card">
+    <h2>Command দাও</h2>
+    <div class="mic-row">
+      <button id="micBtn" onclick="toggleMic()">🎤</button>
+      <div id="micStatus">Mic button চাপ দিয়ে বাংলায় বলো</div>
+      <div class="lang-row">
+        <button id="langBn" class="active" onclick="setLang('bn-BD')">বাংলা</button>
+        <button id="langEn" onclick="setLang('en-US')">English</button>
+      </div>
+    </div>
+    <textarea id="cmdInput" rows="3" placeholder="অথবা এখানে লেখো… যেমন: YouTube খোলো / রিলের caption বানাও / note রাখো কাল সকালে দোয়া reel"></textarea>
+    <button class="big-btn" onclick="runCommand()">▶ Plan বানাও</button>
+    <div class="chips">
+      <button onclick="quick('YouTube খোলো')">YouTube খোলো</button>
+      <button onclick="quick('Google এ খতিয়ান চেক সার্চ করো')">Google search</button>
+      <button onclick="quick('রিলের caption বানাও')">Reel caption</button>
+      <button onclick="quick('note রাখো কাল ৭টায় reel post')">Note রাখো</button>
+      <button onclick="quick('Messenger এ message পাঠাও')">Message পাঠাও</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="planCard">
+    <h2>📋 Agent Plan</h2>
+    <div id="planMeta" class="mode-desc"></div>
+    <div id="steps"></div>
+  </div>
+
+  <div class="card">
+    <h2>📝 Saved Notes</h2>
+    <ul class="plain" id="notesList"></ul>
+    <div class="empty" id="notesEmpty">এখনো কোনো note নেই। Command-এ "note রাখো …" বললেই এখানে জমবে।</div>
+  </div>
+
+  <div class="card">
+    <h2>🕘 Command History</h2>
+    <ul class="plain" id="histList"></ul>
+    <div class="empty" id="histEmpty">এখনো কোনো command দেওয়া হয়নি।</div>
+    <button class="big-btn" style="background:#334155" onclick="clearHistory()">History মুছো</button>
+  </div>
+
+  <div class="foot">Freefall Phone v1 — offline চলে, কোনো server-এ data যায় না। Notes/history শুধু এই phone-এর browser-এ থাকে।</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var mode = 'dry';
+var lang = 'bn-BD';
+var recognition = null;
+var listening = false;
+
+var MODE_DESC = {
+  dry: 'Dry-run: শুধু plan দেখাবে, কোনো button কাজ করবে না।',
+  guide: 'Guide: step গুলো দেখাবে, copy-ready text দেখতে পাবে, কিন্তু link খুলবে না।',
+  act: 'Act-safe: শুধু safe কাজের button কাজ করবে (link খোলা, copy, share, note)। Send/post/pay তে অনুমতি লাগবেই।'
+};
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeDry').className = (m === 'dry') ? 'active' : '';
+  document.getElementById('modeGuide').className = (m === 'guide') ? 'active' : '';
+  document.getElementById('modeAct').className = (m === 'act') ? 'active' : '';
+  document.getElementById('modeDesc').textContent = MODE_DESC[m];
+}
+function setLang(l) {
+  lang = l;
+  document.getElementById('langBn').className = (l === 'bn-BD') ? 'active' : '';
+  document.getElementById('langEn').className = (l === 'en-US') ? 'active' : '';
+}
+function quick(t) {
+  document.getElementById('cmdInput').value = t;
+  runCommand();
+}
+function toast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(function () { el.style.display = 'none'; }, 2600);
+}
+
+/* ---------- Voice (Web Speech API) ---------- */
+function toggleMic() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var status = document.getElementById('micStatus');
+  if (!SR) {
+    status.textContent = '😔 এই browser-এ voice recognition নেই। নিচে লিখে command দাও, অথবা Chrome browser-এ খোলো।';
+    return;
+  }
+  if (listening && recognition) { recognition.stop(); return; }
+  recognition = new SR();
+  recognition.lang = lang;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  recognition.onstart = function () {
+    listening = true;
+    document.getElementById('micBtn').className = 'listening';
+    status.textContent = '🔴 শুনছি… বলো';
+  };
+  recognition.onresult = function (e) {
+    var txt = '';
+    for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+    document.getElementById('cmdInput').value = txt;
+    if (e.results[e.results.length - 1].isFinal) {
+      status.textContent = '✅ শুনেছি: ' + txt;
+      runCommand();
+    }
+  };
+  recognition.onerror = function (e) {
+    listening = false;
+    document.getElementById('micBtn').className = '';
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      status.textContent = '🚫 Mic permission দেওয়া হয়নি। Browser-এর address bar-এর পাশে 🔒 চাপ দিয়ে Microphone Allow করো, তারপর আবার চেষ্টা করো।';
+    } else if (e.error === 'no-speech') {
+      status.textContent = 'কিছু শোনা যায়নি। আবার mic চাপ দিয়ে বলো।';
+    } else if (e.error === 'network') {
+      status.textContent = '🌐 Voice recognition-এ internet লাগে। Net চালু করে আবার চেষ্টা করো, অথবা লিখে দাও।';
+    } else {
+      status.textContent = 'Voice error: ' + e.error + ' — লিখে command দাও।';
+    }
+  };
+  recognition.onend = function () {
+    listening = false;
+    document.getElementById('micBtn').className = '';
+  };
+  try { recognition.start(); } catch (err) {
+    status.textContent = 'Mic শুরু করা গেল না। আবার চেষ্টা করো বা লিখে দাও।';
+  }
+}
+
+/* ---------- Local planner (simple rules, no server) ---------- */
+var SITES = [
+  { keys: ['youtube', 'ইউটিউব'], name: 'YouTube', url: 'https://www.youtube.com' },
+  { keys: ['facebook', 'ফেসবুক'], name: 'Facebook', url: 'https://www.facebook.com' },
+  { keys: ['google', 'গুগল'], name: 'Google', url: 'https://www.google.com' },
+  { keys: ['gumroad'], name: 'Gumroad', url: 'https://arifofficial.gumroad.com' },
+  { keys: ['instagram', 'ইনস্টাগ্রাম'], name: 'Instagram', url: 'https://www.instagram.com' },
+  { keys: ['tiktok', 'টিকটক'], name: 'TikTok', url: 'https://www.tiktok.com' },
+  { keys: ['telegram', 'টেলিগ্রাম'], name: 'Telegram', url: 'https://web.telegram.org' },
+  { keys: ['whatsapp', 'হোয়াটসঅ্যাপ'], name: 'WhatsApp', url: 'https://web.whatsapp.com' },
+  { keys: ['messenger', 'মেসেঞ্জার'], name: 'Messenger', url: 'https://www.messenger.com' }
+];
+
+function hasAny(text, words) {
+  for (var i = 0; i < words.length; i++) {
+    if (text.indexOf(words[i]) !== -1) return true;
+  }
+  return false;
+}
+function cleanTopic(cmd) {
+  return cmd.replace(/খোলো|খুলো|open|সার্চ করো|search|খুঁজো|google|গুগল|এ|তে|note রাখো|নোট রাখো|মনে রাখো|reminder|রিমাইন্ডার/gi, '').trim();
+}
+
+function buildPlan(cmd) {
+  var t = cmd.toLowerCase();
+  var steps = [];
+
+  var isNote = hasAny(t, ['note', 'নোট', 'মনে রাখো', 'reminder', 'রিমাইন্ডার']);
+  var isCaption = hasAny(t, ['caption', 'ক্যাপশন', 'রিলের', 'reel']);
+  var isSend = hasAny(t, ['message পাঠাও', 'মেসেজ পাঠাও', 'send', 'পাঠাও', 'post করো', 'পোস্ট করো', 'comment করো']);
+  var isPay = hasAny(t, ['pay', 'পেমেন্ট', 'টাকা পাঠাও', 'bkash', 'বিকাশ', 'nagad', 'নগদ', 'কিনো', 'buy']);
+  var isDelete = hasAny(t, ['delete', 'ডিলিট', 'মুছে ফেলো', 'মুছো']);
+  var isSearch = hasAny(t, ['search', 'সার্চ', 'খুঁজো', 'খোঁজ']);
+  var site = null;
+  for (var i = 0; i < SITES.length; i++) {
+    if (hasAny(t, SITES[i].keys)) { site = SITES[i]; break; }
+  }
+
+  steps.push({ text: 'Command বুঝেছি: "' + cmd + '"', kind: 'info' });
+
+  if (isPay) {
+    steps.push({ text: 'এটা টাকা/পেমেন্টের কাজ। Browser থেকে পেমেন্ট করা হবে না — নিজে app খুলে যাচাই করে করো।', kind: 'gate',
+      copyText: 'পেমেন্টের আগে যাচাই করো:\n1) কার কাছে যাচ্ছে?\n2) পরিমাণ ঠিক আছে?\n3) নম্বর/অ্যাকাউন্ট মিলেছে?\nসব ঠিক হলে নিজে app থেকে পাঠাও।' });
+  } else if (isDelete) {
+    steps.push({ text: 'Delete জাতীয় কাজ browser থেকে করা হবে না। কোনটা মুছতে চাও নিজে দেখে সিদ্ধান্ত নাও।', kind: 'gate',
+      copyText: 'মোছার আগে ভাবো: এটা কি পরে লাগতে পারে? Backup আছে?' });
+  } else if (isNote) {
+    var noteText = cleanTopic(cmd) || cmd;
+    steps.push({ text: 'Note সেভ করবো: "' + noteText + '"', kind: 'safe', action: 'note', payload: noteText });
+    steps.push({ text: 'Note নিচের Saved Notes-এ থাকবে, এই phone-এর browser-এই।', kind: 'info' });
+  } else if (isCaption) {
+    var cap = 'আলহামদুলিল্লাহ 🤲\nআজকের এই ছোট্ট আমলটা মন দিয়ে করো, ইনশাআল্লাহ মন শান্ত হবে।\nকমেন্টে লিখুন: আমিন\n#ইসলামিক #দোয়া #আলহামদুলিল্লাহ #বাংলা';
+    steps.push({ text: 'Reel caption-এর খসড়া বানালাম (নিজের মতো বদলে নিও)।', kind: 'safe', copyText: cap });
+    steps.push({ text: 'Caption copy করে reel post-এর সময় paste করো। Post করা তোমার হাতে।', kind: 'info' });
+  } else if (isSend) {
+    var draft = 'আসসালামু আলাইকুম, ধন্যবাদ মেসেজের জন্য। আমি এখন ব্যস্ত আছি, ইনশাআল্লাহ শীঘ্রই উত্তর দেবো।';
+    steps.push({ text: 'Message/post-এর খসড়া বানালাম। পাঠানো হবে না — copy করে নিজে পাঠাবে।', kind: 'gate', copyText: draft });
+    if (site) steps.push({ text: site.name + ' খুলে নিজে paste করে পাঠাও।', kind: 'safe', action: 'open', payload: site.url, label: site.name + ' খোলো' });
+  } else if (isSearch) {
+    var q = cleanTopic(cmd) || cmd;
+    var url = 'https://www.google.com/search?q=' + encodeURIComponent(q);
+    steps.push({ text: 'Google-এ search করবো: "' + q + '"', kind: 'safe', action: 'open', payload: url, label: 'Search খোলো' });
+  } else if (site) {
+    steps.push({ text: site.name + ' খুলবো browser-এ।', kind: 'safe', action: 'open', payload: site.url, label: site.name + ' খোলো' });
+    steps.push({ text: 'App-এর ভেতরে click/type আমি করতে পারবো না — সেটা তুমি করবে।', kind: 'info' });
+  } else {
+    steps.push({ text: 'এই command-এর সরাসরি safe action পাইনি। Google search হিসেবে খুলতে পারি, অথবা note হিসেবে রাখতে পারি।', kind: 'info' });
+    steps.push({ text: 'Google-এ খুঁজবো: "' + cmd + '"', kind: 'safe', action: 'open',
+      payload: 'https://www.google.com/search?q=' + encodeURIComponent(cmd), label: 'Search খোলো' });
+    steps.push({ text: 'Note হিসেবে সেভ করবো।', kind: 'safe', action: 'note', payload: cmd });
+  }
+  return steps;
+}
+
+/* ---------- Render plan with safety gate ---------- */
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function runCommand() {
+  var cmd = document.getElementById('cmdInput').value.trim();
+  if (!cmd) { toast('আগে command লেখো বা বলো'); return; }
+  saveHistory(cmd);
+  var steps = buildPlan(cmd);
+  var card = document.getElementById('planCard');
+  card.className = 'card';
+  document.getElementById('planMeta').textContent =
+    'Mode: ' + mode + ' • ' + steps.length + 'টা step • Safety gate চালু আছে';
+  var html = '';
+  for (var i = 0; i < steps.length; i++) {
+    var s = steps[i];
+    var badge = s.kind === 'gate'
+      ? '<span class="badge gate">🔒 তোমার অনুমতি লাগবে</span>'
+      : (s.kind === 'safe'
+        ? '<span class="badge safe">✅ Safe</span>'
+        : '<span class="badge info">ℹ️ তথ্য</span>');
+    html += '<div class="step"><span class="num">' + (i + 1) + '</span>' +
+      '<span class="txt">' + esc(s.text) + '</span><br>' + badge;
+
+    if (mode !== 'dry') {
+      if (s.kind === 'gate') {
+        html += '<div class="actions"><button class="btn-approve" onclick="approveStep(this)">✔ অনুমতি দিলাম, খসড়া দেখাও</button></div>';
+        if (s.copyText) {
+          html += '<div class="hidden gate-body"><div class="copybox">' + esc(s.copyText) + '</div>' +
+            '<div class="actions"><button class="btn-copy" onclick="copyText(this)">📋 Copy করো</button>' +
+            '<button class="btn-share" onclick="shareText(this)">↗ Share</button></div></div>';
+        }
+      } else if (s.copyText) {
+        html += '<div class="copybox">' + esc(s.copyText) + '</div>' +
+          '<div class="actions"><button class="btn-copy" onclick="copyText(this)">📋 Copy করো</button>' +
+          '<button class="btn-share" onclick="shareText(this)">↗ Share</button></div>';
+      }
+      if (s.action === 'open') {
+        if (mode === 'act') {
+          html += '<div class="actions"><a class="btn-open" href="' + esc(s.payload) + '" target="_blank" rel="noopener">' + esc(s.label || 'খোলো') + ' ↗</a></div>';
+        } else {
+          html += '<div class="mode-desc">Guide mode-এ link খুলবে না। Act-safe mode-এ গেলে button আসবে।</div>';
+        }
+      }
+      if (s.action === 'note') {
+        if (mode === 'act') {
+          html += '<div class="actions"><button class="btn-open" onclick="saveNoteFromPlan(this)" data-note="' + esc(s.payload) + '">📝 Note সেভ করো</button></div>';
+        } else {
+          html += '<div class="mode-desc">Guide mode-এ note সেভ হবে না। Act-safe mode-এ গেলে button আসবে।</div>';
+        }
+      }
+    } else {
+      html += '<div class="mode-desc">Dry-run: শুধু plan। কাজ করতে Guide/Act-safe mode বেছে আবার Plan বানাও।</div>';
+    }
+    html += '</div>';
+  }
+  document.getElementById('steps').innerHTML = html;
+  card.scrollIntoView();
+}
+
+function approveStep(btn) {
+  var step = btn.parentNode.parentNode;
+  var body = step.querySelector('.gate-body');
+  if (body) body.className = 'gate-body';
+  btn.textContent = '✅ অনুমতি দেওয়া হয়েছে — এখন copy করে নিজে ব্যবহার করো';
+  btn.disabled = true;
+}
+function copyText(btn) {
+  var box = btn.parentNode.parentNode.querySelector('.copybox');
+  var text = box ? box.textContent : '';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast('📋 Copy হয়েছে'); },
+      function () { fallbackCopy(text); });
+  } else { fallbackCopy(text); }
+}
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); toast('📋 Copy হয়েছে'); }
+  catch (e) { toast('Copy হলো না — লেখাটা চেপে ধরে নিজে copy করো'); }
+  document.body.removeChild(ta);
+}
+function shareText(btn) {
+  var box = btn.parentNode.parentNode.querySelector('.copybox');
+  var text = box ? box.textContent : '';
+  if (navigator.share) {
+    navigator.share({ text: text }).catch(function () {});
+  } else {
+    toast('এই browser-এ Share নেই — Copy করে paste করো');
+  }
+}
+
+/* ---------- Notes + history (localStorage) ---------- */
+function loadList(key) {
+  try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }
+}
+function saveList(key, list) {
+  try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+}
+function saveNoteFromPlan(btn) {
+  var text = btn.getAttribute('data-note');
+  var notes = loadList('ff_notes');
+  notes.unshift({ text: text, when: new Date().toLocaleString() });
+  saveList('ff_notes', notes.slice(0, 100));
+  renderNotes();
+  toast('📝 Note সেভ হয়েছে');
+  btn.disabled = true;
+  btn.textContent = '✅ সেভ হয়েছে';
+}
+function deleteNote(i) {
+  var notes = loadList('ff_notes');
+  notes.splice(i, 1);
+  saveList('ff_notes', notes);
+  renderNotes();
+}
+function renderNotes() {
+  var notes = loadList('ff_notes');
+  var ul = document.getElementById('notesList');
+  document.getElementById('notesEmpty').style.display = notes.length ? 'none' : 'block';
+  var html = '';
+  for (var i = 0; i < notes.length; i++) {
+    html += '<li><button class="del-btn" onclick="deleteNote(' + i + ')">মুছো</button>' +
+      esc(notes[i].text) + '<span class="when">' + esc(notes[i].when) + '</span></li>';
+  }
+  ul.innerHTML = html;
+}
+function saveHistory(cmd) {
+  var hist = loadList('ff_history');
+  hist.unshift({ text: cmd, when: new Date().toLocaleString() });
+  saveList('ff_history', hist.slice(0, 50));
+  renderHistory();
+}
+function clearHistory() {
+  saveList('ff_history', []);
+  renderHistory();
+  toast('History মোছা হয়েছে');
+}
+function renderHistory() {
+  var hist = loadList('ff_history');
+  var ul = document.getElementById('histList');
+  document.getElementById('histEmpty').style.display = hist.length ? 'none' : 'block';
+  var html = '';
+  for (var i = 0; i < hist.length; i++) {
+    html += '<li>' + esc(hist[i].text) + '<span class="when">' + esc(hist[i].when) + '</span></li>';
+  }
+  ul.innerHTML = html;
+}
+
+renderNotes();
+renderHistory();
+if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) {
+  document.getElementById('micStatus').textContent =
+    'এই browser-এ voice নেই — লিখে command দাও, অথবা Chrome-এ খোলো।';
+}
+</script>
+</body>
+</html>
