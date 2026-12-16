@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Freefall Phone — Voice App</title>
+<title>Phone Control — Voice App</title>
 <meta name="theme-color" content="#0b3d2e">
 <link rel="manifest" href="freefall-manifest.json">
 <link rel="icon" href="freefall-icon.svg">
@@ -22,7 +22,7 @@ input[type=text]{width:100%;padding:14px;border-radius:12px;border:0;font-size:1
 </style>
 </head>
 <body>
-<h1>🎙️ Freefall Phone</h1>
+<h1>🎙️ Phone Control</h1>
 <div class="sub">Voice দিয়ে phone-এর কাজ — Bangla / English</div>
 <button id="mic" onclick="toggleMic()">🎤</button>
 <div id="status">Mic চাপো, তারপর বলো: “YouTube খোলো”</div>
@@ -60,6 +60,22 @@ function handle(raw){
    localStorage.setItem("ffnotes",JSON.stringify(notes));say("Note save হলো। মোট "+notes.length+"টা note।");return;}
  if(t.indexOf("notes")>-1||t.indexOf("নোটগুলো")>-1){
    var n=JSON.parse(localStorage.getItem("ffnotes")||"[]");say(n.length?n.join("\n"):"কোনো note নাই।");return;}
+
+ // --- Pro commands v2 ---
+ if(t.indexOf("battery")>-1||t.indexOf("ব্যাটারি")>-1){
+   if(navigator.getBattery){navigator.getBattery().then(function(b){say("Battery "+Math.round(b.level*100)+"%"+(b.charging?", charge হচ্ছে":""));});}
+   else say("Battery info এই browser-এ নাই।");return;}
+ if(t.indexOf("vibrate")>-1||t.indexOf("কাঁপাও")>-1){if(navigator.vibrate)navigator.vibrate([200,100,200]);say("Vibrate করলাম।");return;}
+ if((t.indexOf("whatsapp")>-1||t.indexOf("হোয়াটসঅ্যাপ")>-1)&&num.length>=10){
+   say("WhatsApp-এ "+num+" খুলছি");location.href="https://wa.me/"+num.replace("+","");return;}
+ if((t.indexOf("sms")>-1||t.indexOf("মেসেজ পাঠাও")>-1)&&num.length>=6){
+   location.href="sms:"+num;return;}
+ if(t.indexOf("youtube")>-1&&(t.indexOf("search")>-1||t.indexOf("খোঁজো")>-1)){
+   var yq=raw.replace(/youtube|search|খোঁজো/gi,"").trim();
+   location.href="https://www.youtube.com/results?search_query="+encodeURIComponent(yq);return;}
+ if(t.indexOf("direction")>-1||t.indexOf("রাস্তা")>-1||t.indexOf("যাবো")>-1){
+   var dq=raw.replace(/direction|রাস্তা|যাবো/gi,"").trim();
+   location.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(dq);return;}
  var q=raw.replace(/google|গুগল|খোঁজো|search/gi,"").trim();
  say("Google-এ খুঁজছি: "+q);location.href="https://www.google.com/search?q="+encodeURIComponent(q);
 }
